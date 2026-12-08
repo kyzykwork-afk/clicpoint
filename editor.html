@@ -1796,7 +1796,7 @@
         <h2 style="color:#0f172a; font-size: 19px; margin: 0 0 6px;" data-i18n="viewerLoadingTitle">Завантаження завдання...</h2>
         <p style="color:#64748b; font-size: 14px; margin: 0;" data-i18n="viewerLoadingText">Будь ласка, зачекайте декілька секунд.</p>
     </div>
-    <iframe id="viewer-iframe" title="ClicPoint Interactive Viewer"></iframe>
+    <iframe id="viewer-iframe" title="ClicPoint Interactive Viewer" allow="fullscreen; autoplay" allowfullscreen></iframe>
 </div>
 
 <!-- ОСНОВНИЙ ІНТЕРФЕЙС КОНСТРУКТОРА -->
@@ -3275,6 +3275,7 @@
             if (langData[key]) el.title = langData[key];
         });
 
+        if (viewFileId) return;
         if (typeof accessToken !== 'undefined') {
             const authTxt = document.getElementById('google-auth-text');
             if (authTxt) authTxt.textContent = accessToken ? langData.btnGoogleAuthLogout : langData.btnGoogleAuthShort;
@@ -3299,17 +3300,29 @@
     const DRAFT_STORAGE_KEY = 'clicpoint_draft_v11';
 
     const urlParams = new URLSearchParams(window.location.search);
-    const viewFileId = urlParams.get('view');
+    const viewFileId = (urlParams.get('view') || '').trim();
 
+    // Миттєво приховуємо інтерфейс редактора у режимі учня (без миготіння), але запускаємо initViewerMode у boot() після ініціалізації всіх змінних
     if (viewFileId) {
-        initViewerMode(viewFileId);
-        return;
+        const builderEl = document.getElementById('app-builder-ui');
+        const viewerEl = document.getElementById('viewer-container');
+        if (builderEl) builderEl.style.display = 'none';
+        if (viewerEl) viewerEl.style.display = 'block';
     }
 
     async function initViewerMode(fileId) {
-        document.getElementById('app-builder-ui').style.display = 'none';
-        document.getElementById('viewer-container').style.display = 'block';
-        applyLanguage();
+        const builderEl = document.getElementById('app-builder-ui');
+        const viewerEl = document.getElementById('viewer-container');
+        if (builderEl) builderEl.style.display = 'none';
+        if (viewerEl) viewerEl.style.display = 'block';
+
+        // Локалізуємо лише екран завантаження учня (без виклику функцій редактора)
+        const langData = i18n[currentLang] || i18n.uk;
+        document.documentElement.lang = currentLang;
+        viewerEl.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (langData[key]) el.textContent = langData[key];
+        });
 
         const loader = document.getElementById('viewer-loader');
         try {
@@ -3319,7 +3332,7 @@
                 const res = await fetch(apiUrl);
                 if (!res.ok) {
                     if (res.status === 403 || res.status === 404) throw new Error('PRIVATE_OR_NOT_FOUND');
-                    throw new Error('API_ERROR');
+                    throw new Error('API_ERROR_' + res.status);
                 }
                 htmlContent = await res.text();
             } else {
@@ -3331,8 +3344,12 @@
                 if (htmlContent.includes('ServiceLogin')) throw new Error('PRIVATE_OR_NOT_FOUND');
                 if (htmlContent.includes('uc-download-link') || htmlContent.includes('Google Drive can\'t scan')) throw new Error('VIRUS_SCAN_BLOCK');
             }
+            if (!htmlContent || !htmlContent.trim()) throw new Error('EMPTY_CONTENT');
+            const titleMatch = htmlContent.match(/<title>([\s\S]*?)<\/title>/i);
+            if (titleMatch && titleMatch[1]) document.title = titleMatch[1].trim();
             loader.style.display = 'none';
-            document.getElementById('viewer-iframe').srcdoc = htmlContent;
+            const iframe = document.getElementById('viewer-iframe');
+            iframe.srcdoc = htmlContent;
         } catch (err) {
             console.error('Viewer Mode Error:', err);
             const isUk = currentLang === 'uk';
@@ -6154,6 +6171,13 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl })}
                 const fileData = await res.json();
                 savedFileId = fileData.id || currentEditingFileId;
                 delete pmThumbCache[savedFileId];
+                try {
+                    await fetch(`${GOOGLE_DRIVE_API}/${encodeURIComponent(savedFileId)}/permissions`, {
+                        method: 'POST',
+                        headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ role: 'reader', type: 'anyone' })
+                    });
+                } catch {}
             } else {
                 statusEl.innerHTML = `<span style="color:var(--primary);">⏳ 1/3 ${currentLang === 'uk' ? 'Створення папок...' : 'Creating folders...'}</span>`;
                 const themeFolderId = await ensureAppFolders(themeName);
@@ -6725,6 +6749,10 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl })}
     });
 
     function boot() {
+        if (viewFileId) {
+            initViewerMode(viewFileId);
+            return;
+        }
         applyTheme(currentTheme);
         applyLanguage();
         initLogo();
