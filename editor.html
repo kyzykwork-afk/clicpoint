@@ -331,6 +331,29 @@
 
         .btn-sm { padding: 6px 10px; font-size: 12.5px; }
         .btn-icon { padding: 6px; width: 32px; height: 32px; }
+        .home-nav-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: var(--shadow-xs);
+            transition: background var(--transition), border-color var(--transition), color var(--transition);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .home-nav-link:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary-border);
+            color: var(--primary);
+        }
 
         input[type="text"], input[type="url"], input[type="search"], textarea, select {
             font-family: inherit;
@@ -1805,6 +1828,11 @@
     <!-- 1. ВЕРХНЯ НАВІГАЦІЙНА ПАНЕЛЬ -->
     <header class="top-bar">
         <div class="brand-group">
+            <a href="https://app.kyzyklab.pp.ua" class="home-nav-link" title="Повернутися на головну сторінку" data-i18n-title="titleHome">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span class="hide-mobile" data-i18n="btnHome">На головну</span>
+            </a>
+            <div class="v-sep hide-mobile"></div>
             <img id="header-logo" class="brand-logo" src="" alt="ClicPoint" onerror="this.style.display='none'">
             <h1 class="brand-title">
                 <span data-i18n="appTitleShort">ClicPoint</span>
@@ -2659,6 +2687,8 @@
     const i18n = {
         uk: {
             appTitleShort: "ClicPoint",
+            btnHome: "На головну",
+            titleHome: "Повернутися на головну сторінку",
             pageTitle: "ClicPoint v11.0 — Конструктор Інтерактивних Зображень",
             or: "АБО",
             btnLoadImg: "Завантажити",
@@ -2934,6 +2964,8 @@
         },
         en: {
             appTitleShort: "ClicPoint",
+            btnHome: "Home",
+            titleHome: "Return to Home Page",
             pageTitle: "ClicPoint v11.0 — Interactive Image Builder",
             or: "OR",
             btnLoadImg: "Load",
