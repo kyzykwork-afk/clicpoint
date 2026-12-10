@@ -1088,13 +1088,37 @@
         }
         .desc-media-preview.visible { display: flex; }
         .desc-media-thumb {
-            width: 74px;
-            height: 58px;
+            width: 82px;
+            height: 64px;
             object-fit: cover;
             border-radius: 6px;
             border: 1px solid var(--border);
             background: #f1f5f9;
             flex-shrink: 0;
+        }
+        .desc-media-box.is-primary-image .desc-media-preview.visible {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 12px;
+        }
+        .desc-media-box.is-primary-image .desc-media-thumb {
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 210px;
+            object-fit: contain;
+        }
+        .desc-media-error {
+            display: none;
+            margin-top: 8px;
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 12px;
+            line-height: 1.4;
+            color: var(--danger);
+            background: var(--danger-soft);
+            border: 1px solid var(--danger-border);
         }
         .desc-media-info {
             flex: 1;
@@ -1112,6 +1136,66 @@
             border-radius: 4px;
             margin-right: 5px;
             vertical-align: middle;
+        }
+
+        /* Multi-Question Quiz Builder Bar */
+        .quiz-q-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .quiz-q-bar {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .quiz-q-pill {
+            min-width: 30px;
+            height: 28px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .quiz-q-pill:hover:not(.active) {
+            background: var(--bg-hover);
+            color: var(--text-main);
+        }
+        .quiz-q-pill.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
+        }
+        .quiz-q-add {
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px dashed var(--primary-border);
+            cursor: pointer;
+        }
+        .quiz-q-add:hover { background: var(--primary); color: #ffffff; }
+        .video-ratio-hint {
+            margin-top: 5px;
+            font-size: 11.5px;
+            color: var(--primary);
+            font-weight: 500;
+            display: none;
         }
 
         /* LMS & QR Export Modal */
@@ -2471,7 +2555,8 @@
                     <div class="form-group" id="m-type-group">
                         <label data-i18n="modalMarkerType">Тип контенту (відкриється при кліку):</label>
                         <select id="m-type" onchange="toggleInputs(true); updateModalLivePreview();">
-                            <option value="text" data-i18n="typeText">Текст / Опис</option>
+                            <option value="text" data-i18n="typeText">Текст / Опис (+ ілюстрація)</option>
+                            <option value="image" data-i18n="typeImage">🖼 Зображення / GIF</option>
                             <option value="video" data-i18n="typeVideo">Відео з YouTube</option>
                             <option value="audio" data-i18n="typeAudio">Аудіо-коментар (URL)</option>
                             <option value="link" data-i18n="typeLink">Гіперпосилання</option>
@@ -2523,22 +2608,25 @@
                                 <span id="desc-char-count">0</span>
                             </div>
                         </div>
+                    </div>
 
-                        <!-- Ілюстрація / GIF усередині вікна опису -->
-                        <div class="desc-media-box">
+                    <!-- ВКЛАДЕНЕ ЗОБРАЖЕННЯ / GIF (ДОСТУПНО ДЛЯ ТОЧКИ, НАПИСУ ТА ЗОНИ — І В "ЗОБРАЖЕННЯ / GIF", І В "ТЕКСТ / ОПИС") -->
+                    <div class="form-group" id="group-desc-media">
+                        <div class="desc-media-box" id="desc-media-box">
                             <div class="desc-media-header">
-                                <span data-i18n="descImgLabel">🖼 Зображення або GIF у вікні опису (опційно):</span>
+                                <span id="desc-media-heading" data-i18n="descImgLabel">🖼 Зображення або GIF у вікні опису (опційно):</span>
                             </div>
                             <div class="desc-media-row">
-                                <input type="text" id="m-desc-img-url" oninput="onDescImgUrlInput()" data-i18n-ph="phDescImgUrl" placeholder="URL зображення / GIF або посилання Google Drive..." style="flex:1;">
-                                <input type="file" id="m-desc-img-file" accept="image/*" style="display:none;" onchange="handleDescImageFile(event)">
+                                <input type="text" id="m-desc-img-url" oninput="onDescImgUrlInput()" data-i18n-ph="phDescImgUrl" placeholder="Прямий URL зображення / GIF або посилання Google Drive..." style="flex:1;">
+                                <input type="file" id="m-desc-img-file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg,.svg" style="display:none;" onchange="handleDescImageFile(event)">
                                 <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('m-desc-img-file').click()" data-i18n="btnUploadDescImg">📁 З ПК</button>
                             </div>
                             <div style="margin-top:7px;">
                                 <input type="text" id="m-desc-img-caption" oninput="updateDescImgPreview()" data-i18n-ph="phDescImgCaption" placeholder="Підпис під ілюстрацією (необов'язково)...">
                             </div>
+                            <div class="desc-media-error" id="m-desc-img-error"></div>
                             <div class="desc-media-preview" id="m-desc-img-preview-wrap">
-                                <img id="m-desc-img-thumb" class="desc-media-thumb" src="" alt="Preview">
+                                <img id="m-desc-img-thumb" class="desc-media-thumb" src="" alt="Preview" onload="onDescImgLoadOk()" onerror="onDescImgLoadError()">
                                 <div class="desc-media-info">
                                     <div id="m-desc-img-meta" style="font-weight:600; color:var(--text-main); margin-bottom:2px;"></div>
                                     <div id="m-desc-img-cap-prev" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
@@ -2550,7 +2638,16 @@
 
                     <div class="form-group" id="group-video" style="display:none;">
                         <label data-i18n="modalContentVideo">Посилання на YouTube (звичайне, Shorts або Live):</label>
-                        <input type="text" id="m-video" placeholder="https://www.youtube.com/watch?v=...">
+                        <input type="text" id="m-video" oninput="onVideoUrlInput()" placeholder="https://www.youtube.com/watch?v=... або /shorts/...">
+                        <div style="margin-top:10px;">
+                            <label data-i18n="modalVideoRatio">Формат відеоплеєра (орієнтація):</label>
+                            <select id="m-video-ratio">
+                                <option value="16:9" data-i18n="videoRatio16x9">📺 Горизонтальне (16:9 — стандартне відео)</option>
+                                <option value="9:16" data-i18n="videoRatio9x16">📱 Вертикальне (9:16 — YouTube Shorts / смартфон)</option>
+                                <option value="1:1" data-i18n="videoRatio1x1">⬜ Квадратне (1:1)</option>
+                            </select>
+                            <div class="video-ratio-hint" id="video-ratio-auto-hint" data-i18n="videoRatioAutoShorts">✨ Автоматично обрано вертикальний плеєр 9:16 для Shorts!</div>
+                        </div>
                     </div>
                     <div class="form-group" id="group-audio" style="display:none;">
                         <label data-i18n="modalContentAudio">Посилання на аудіофайл (.mp3, .wav) або файл Google Диску:</label>
@@ -2567,9 +2664,16 @@
                     </div>
 
                     <div id="group-quiz" class="section-box" style="display:none;">
+                        <div class="quiz-q-header">
+                            <div class="quiz-q-bar" id="quiz-q-bar"></div>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span id="quiz-q-counter" style="font-size:12px; font-weight:600; color:var(--text-muted);"></span>
+                                <button type="button" class="btn-danger-ghost btn-sm" id="btn-del-quiz-q" onclick="removeCurrentQuizQuestion()" style="display:none; padding:4px 8px;" title="Видалити поточне питання" data-i18n-title="btnDelQuizQ">🗑</button>
+                            </div>
+                        </div>
                         <div class="form-group">
-                            <label data-i18n="modalQuizQ">Запитання:</label>
-                            <input type="text" id="q-text" data-i18n-ph="phQuizQ" placeholder="Яка функція цієї деталі?">
+                            <label id="q-text-label" data-i18n="modalQuizQ">Запитання:</label>
+                            <input type="text" id="q-text" oninput="onQuizQuestionTextInput(this.value)" data-i18n-ph="phQuizQ" placeholder="Яка функція цієї деталі?">
                         </div>
                         <div class="form-group">
                             <label data-i18n="modalQuizOpts">Варіанти відповідей (відмітьте правильний):</label>
@@ -3253,7 +3357,8 @@
             modalPolyOpNorm: "Прозорість (спокій):",
             modalPolyOpHover: "Прозорість (наведення):",
             modalMarkerType: "Тип контенту (відкриється при кліку):",
-            typeText: "Текст / Опис",
+            typeText: "Текст / Опис (+ ілюстрація)",
+            typeImage: "🖼 Зображення / GIF",
             typeVideo: "Відео з YouTube",
             typeAudio: "Аудіо-коментар (URL)",
             typeLink: "Гіперпосилання",
@@ -3261,8 +3366,14 @@
             typeQuiz: "Мікро-тест (Квіз)",
 
             modalContentDesc: "Опис (підтримує форматування):",
+            descImgLabelPrimary: "🖼 Зображення або GIF (відкриється при кліку):",
             richHint: "**жирний**, *курсив*, ++підкреслений++, - список, > примітка",
             modalContentVideo: "Посилання на YouTube (звичайне, Shorts або Live):",
+            modalVideoRatio: "Формат відеоплеєра (орієнтація):",
+            videoRatio16x9: "📺 Горизонтальне (16:9 — стандартне відео)",
+            videoRatio9x16: "📱 Вертикальне (9:16 — YouTube Shorts / смартфон)",
+            videoRatio1x1: "⬜ Квадратне (1:1)",
+            videoRatioAutoShorts: "✨ Автоматично обрано вертикальний плеєр 9:16 для Shorts!",
             modalContentAudio: "Посилання на аудіофайл (.mp3, .wav) або файл Google Диску:",
             modalContentLink: "URL посилання:",
             modalContentTransition: "Посилання на наступну сцену (URL):",
@@ -3271,6 +3382,7 @@
             modalQuizQ: "Запитання:",
             modalQuizOpts: "Варіанти відповідей (відмітьте правильний):",
             btnAddOption: "+ Додати варіант",
+            btnDelQuizQ: "Видалити поточне питання",
             modalQuizMsgCorr: "Повідомлення (вірно):",
             modalQuizMsgErr: "Повідомлення (помилка):",
 
@@ -3367,6 +3479,7 @@
 
             errNoLabelText: "Введіть текст напису, який буде показано на зображенні!",
             errNoTitle: "Введіть заголовок!",
+            errNoImage: "Додайте URL зображення / GIF або завантажте файл із ПК!",
             errNoQuestion: "Введіть запитання!",
             errMinOptions: "Введіть щонайменше 2 непорожні варіанти відповідей!",
 
@@ -3379,6 +3492,11 @@
             stuOpenAudioLink: "Відкрити аудіо-посилання",
             stuDownloadAudio: "Завантажити оригінальний аудіофайл",
             stuCheckAnswer: "Перевірити відповідь",
+            stuNextQuestion: "Наступне питання →",
+            stuShowResult: "Показати результат",
+            stuRetryQuiz: "🔄 Пройти ще раз",
+            stuQuestionOf: "Питання {cur} із {total}",
+            stuQuizResultTitle: "Результат тесту",
             stuSelectOption: "⚠️ Будь ласка, оберіть один із варіантів!",
             stuCorrectDefault: "✅ Правильна відповідь!",
             stuIncorrectDefault: "❌ Неправильно, спробуйте ще."
@@ -3564,7 +3682,8 @@
             modalPolyOpNorm: "Opacity (Idle):",
             modalPolyOpHover: "Opacity (Hover):",
             modalMarkerType: "Content Type (on click):",
-            typeText: "Text / Description",
+            typeText: "Text / Description (+ image)",
+            typeImage: "🖼 Image / GIF",
             typeVideo: "YouTube Video",
             typeAudio: "Audio Comment (URL)",
             typeLink: "Hyperlink",
@@ -3572,8 +3691,14 @@
             typeQuiz: "Micro-Test (Quiz)",
 
             modalContentDesc: "Description (supports formatting):",
+            descImgLabelPrimary: "🖼 Image or GIF (opens on click):",
             richHint: "**bold**, *italic*, ++underline++, - bullet list, > callout",
             modalContentVideo: "YouTube Link (standard, Shorts, or Live):",
+            modalVideoRatio: "Video player orientation:",
+            videoRatio16x9: "📺 Horizontal (16:9 — standard video)",
+            videoRatio9x16: "📱 Vertical (9:16 — YouTube Shorts / portrait)",
+            videoRatio1x1: "⬜ Square (1:1)",
+            videoRatioAutoShorts: "✨ Automatically selected 9:16 vertical player for Shorts!",
             modalContentAudio: "Audio file link (.mp3, .wav) or Google Drive file:",
             modalContentLink: "URL Link:",
             modalContentTransition: "Next Scene Link (URL):",
@@ -3582,6 +3707,7 @@
             modalQuizQ: "Question:",
             modalQuizOpts: "Answer Options (select the correct one):",
             btnAddOption: "+ Add Option",
+            btnDelQuizQ: "Delete current question",
             modalQuizMsgCorr: "Message (Correct):",
             modalQuizMsgErr: "Message (Incorrect):",
 
@@ -3677,6 +3803,7 @@
 
             errNoLabelText: "Enter the label text to show on the image!",
             errNoTitle: "Enter title!",
+            errNoImage: "Paste an image / GIF URL or upload a file from your device!",
             errNoQuestion: "Enter question!",
             errMinOptions: "Enter at least 2 non-empty options!",
 
@@ -3689,6 +3816,11 @@
             stuOpenAudioLink: "Open Audio Link",
             stuDownloadAudio: "Download original audio",
             stuCheckAnswer: "Check Answer",
+            stuNextQuestion: "Next Question →",
+            stuShowResult: "Show Result",
+            stuRetryQuiz: "🔄 Try Again",
+            stuQuestionOf: "Question {cur} of {total}",
+            stuQuizResultTitle: "Quiz Result",
             stuSelectOption: "⚠️ Please select one of the options!",
             stuCorrectDefault: "✅ Correct answer!",
             stuIncorrectDefault: "❌ Incorrect, please try again."
@@ -3890,8 +4022,8 @@
     let tempPolygonPoints = [];
     let polyPreviewCursor = null;
 
-    let tempQuizOptions = ['', '', ''];
-    let tempQuizCorrect = 0;
+    let tempQuizQuestions = [{ q: '', options: ['', '', ''], correctIndex: 0 }];
+    let tempQuizActiveIdx = 0;
 
     let stateHistory = [];
     let historyIndex = -1;
@@ -3941,7 +4073,7 @@
     let isPanning = false, startPanX = 0, startPanY = 0, hasMovedPan = false;
     let initialPinchDistance = null;
 
-    const typeIconMap = { text: '📝', video: '▶️', audio: '🎵', link: '🔗', transition: '🚪', quiz: '❓' };
+    const typeIconMap = { text: '📝', image: '🖼', video: '▶️', audio: '🎵', link: '🔗', transition: '🚪', quiz: '❓' };
 
     // ==========================================
     // 6. TOASTS & AUTOSAVE DRAFT (LOCALSTORAGE)
@@ -4653,10 +4785,22 @@
     // ==========================================
     // 11. IMAGE LOADING, DRAG-DROP, PASTE & DEMO
     // ==========================================
-    function processImageUrl(url) {
-        const idMatch = url.match(/[-\w]{25,35}/);
-        if (idMatch && url.includes('drive.google.com')) return `https://lh3.googleusercontent.com/d/${idMatch[0]}=w1600`;
-        return url;
+    function processImageUrl(url, preserveAnimation = false) {
+        const clean = String(url || '').trim();
+        if (!clean) return '';
+        const idMatch = clean.match(/[-\w]{25,35}/);
+        if (idMatch && clean.includes('drive.google.com')) {
+            // Без =w1600 Google Drive віддає оригінальний анімований GIF, не перетворюючи його на статичний кадр!
+            return preserveAnimation
+                ? `https://lh3.googleusercontent.com/d/${idMatch[0]}`
+                : `https://lh3.googleusercontent.com/d/${idMatch[0]}=w1600`;
+        }
+        // Автоматична підтримка посилань сторінок Giphy (https://giphy.com/gifs/...-<ID>)
+        const giphyMatch = clean.match(/giphy\.com\/gifs\/(?:.*-)?([a-zA-Z0-9]+)(?:[/?#]|$)/i);
+        if (giphyMatch && giphyMatch[1]) {
+            return `https://media.giphy.com/media/${giphyMatch[1]}/giphy.gif`;
+        }
+        return clean;
     }
 
     function readAndOptimizeFile(file, keepExistingMarkers = false) {
@@ -5729,9 +5873,33 @@
 
     let tempDescImageData = '';
 
+    function isAnimatedImageFile(file) {
+        if (!file) return false;
+        const t = (file.type || '').toLowerCase();
+        const n = (file.name || '').toLowerCase();
+        return t === 'image/gif' || t === 'image/webp' || t === 'image/svg+xml' || t === 'image/apng'
+            || /\.(gif|webp|svg|apng)$/.test(n);
+    }
+
     function isGifSource(src) {
         if (!src) return false;
-        return /^data:image\/gif/i.test(src) || /\.gif(\?|#|$)/i.test(src);
+        return /^data:image\/(gif|webp)/i.test(src) || /\.(gif|webp)(\?|#|$)/i.test(src);
+    }
+
+    function onDescImgLoadOk() {
+        const err = document.getElementById('m-desc-img-error');
+        if (err) err.style.display = 'none';
+    }
+
+    function onDescImgLoadError() {
+        if (!tempDescImageData) return;
+        const err = document.getElementById('m-desc-img-error');
+        if (err) {
+            err.textContent = currentLang === 'uk'
+                ? '⚠️ Не вдалося завантажити це зображення. Переконайтеся, що це пряме посилання на файл (.gif / .png / .jpg) або відкритий файл Google Drive, або завантажте файл із ПК.'
+                : '⚠️ Failed to load this image. Make sure it is a direct image/GIF URL or a publicly shared Google Drive file, or upload from your device.';
+            err.style.display = 'block';
+        }
     }
 
     function updateDescImgPreview() {
@@ -5739,15 +5907,20 @@
         const thumb = document.getElementById('m-desc-img-thumb');
         const meta = document.getElementById('m-desc-img-meta');
         const capPrev = document.getElementById('m-desc-img-cap-prev');
+        const err = document.getElementById('m-desc-img-error');
         const caption = (document.getElementById('m-desc-img-caption')?.value || '').trim();
         if (!wrap || !thumb) return;
 
         if (!tempDescImageData) {
             wrap.classList.remove('visible');
-            thumb.src = '';
+            thumb.removeAttribute('src');
+            if (err) err.style.display = 'none';
             return;
         }
-        thumb.src = tempDescImageData;
+        if (err) err.style.display = 'none';
+        if (thumb.getAttribute('src') !== tempDescImageData) {
+            thumb.src = tempDescImageData;
+        }
         const isGif = isGifSource(tempDescImageData);
         const isLocal = tempDescImageData.startsWith('data:');
         const badge = isGif ? '<span class="gif-badge">GIF</span>' : '';
@@ -5761,7 +5934,7 @@
 
     function onDescImgUrlInput() {
         const val = (document.getElementById('m-desc-img-url').value || '').trim();
-        tempDescImageData = val ? processImageUrl(val) : '';
+        tempDescImageData = val ? processImageUrl(val, true) : '';
         updateDescImgPreview();
     }
 
@@ -5770,43 +5943,47 @@
         const urlEl = document.getElementById('m-desc-img-url');
         const capEl = document.getElementById('m-desc-img-caption');
         const fileEl = document.getElementById('m-desc-img-file');
+        const err = document.getElementById('m-desc-img-error');
         if (urlEl) urlEl.value = '';
         if (capEl) capEl.value = '';
         if (fileEl) fileEl.value = '';
+        if (err) err.style.display = 'none';
         updateDescImgPreview();
     }
 
     function handleDescImageFile(event) {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
-        if (!file.type.startsWith('image/')) {
+        const isImg = (file.type && file.type.startsWith('image/')) || /\.(gif|webp|png|jpe?g|svg|bmp|avif)$/i.test(file.name || '');
+        if (!isImg) {
             showStatus(getMsg('msgInvalidFormat'), 'error');
             event.target.value = '';
             return;
         }
         const urlEl = document.getElementById('m-desc-img-url');
-        // Preserve animated GIFs and SVGs directly without re-encoding on canvas!
-        if (file.type === 'image/gif' || file.type === 'image/svg+xml') {
+        // Preserve animated GIF, WebP, APNG, and SVG directly without canvas re-encoding!
+        if (isAnimatedImageFile(file)) {
             if (file.size > 6 * 1024 * 1024) {
-                showStatus(currentLang === 'uk' ? '⚠️ GIF-файл великий (>6 МБ), сторінка може вантажитись повільніше.' : '⚠️ Large GIF (>6MB), exported file may load slower.', 'warning');
+                showStatus(currentLang === 'uk' ? '⚠️ Файл великий (>6 МБ), сторінка може вантажитись повільніше.' : '⚠️ Large file (>6MB), exported file may load slower.', 'warning');
             }
             const reader = new FileReader();
             reader.onload = (ev) => {
                 tempDescImageData = ev.target.result;
                 if (urlEl) urlEl.value = '';
                 updateDescImgPreview();
-                showStatus(currentLang === 'uk' ? '✅ Анімацію / зображення додано до опису!' : '✅ Image / GIF added to description!', 'success');
+                showStatus(currentLang === 'uk' ? '✅ Анімацію / зображення додано!' : '✅ Image / GIF added!', 'success');
             };
+            reader.onerror = () => showStatus(getMsg('msgErrorImg'), 'error');
             reader.readAsDataURL(file);
             event.target.value = '';
             return;
         }
-        // Compress static raster images (PNG/JPG/WebP) to keep exported HTML snappy
+        // Compress static raster images (PNG/JPG) to keep exported HTML snappy
         const reader = new FileReader();
         reader.onload = (ev) => {
             const img = new Image();
             img.onload = () => {
-                const maxSide = 1000;
+                const maxSide = 1200;
                 let w = img.width, h = img.height;
                 if (w > maxSide || h > maxSide) {
                     const ratio = Math.min(maxSide / w, maxSide / h);
@@ -5817,10 +5994,10 @@
                 c.width = w; c.height = h;
                 c.getContext('2d').drawImage(img, 0, 0, w, h);
                 const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-                tempDescImageData = c.toDataURL(mime, 0.85);
+                tempDescImageData = c.toDataURL(mime, 0.86);
                 if (urlEl) urlEl.value = '';
                 updateDescImgPreview();
-                showStatus(currentLang === 'uk' ? '✅ Ілюстрацію додано до опису!' : '✅ Image added to description!', 'success');
+                showStatus(currentLang === 'uk' ? '✅ Ілюстрацію додано!' : '✅ Image added!', 'success');
             };
             img.onerror = () => showStatus(getMsg('msgErrorImg'), 'error');
             img.src = ev.target.result;
@@ -5829,25 +6006,60 @@
         event.target.value = '';
     }
 
+    function onVideoUrlInput() {
+        const val = (document.getElementById('m-video')?.value || '').trim();
+        const ratioSel = document.getElementById('m-video-ratio');
+        const hint = document.getElementById('video-ratio-auto-hint');
+        if (!ratioSel) return;
+        if (/youtube\.com\/shorts\//i.test(val)) {
+            ratioSel.value = '9:16';
+            if (hint) hint.style.display = 'block';
+        } else {
+            if (hint) hint.style.display = 'none';
+        }
+    }
+
+    function normalizeQuizQuestions(quizData) {
+        if (!quizData) return [{ q: '', options: ['', '', ''], correctIndex: 0 }];
+        if (Array.isArray(quizData.questions) && quizData.questions.length > 0) {
+            return quizData.questions.map(item => ({
+                q: String(item.q || ''),
+                options: Array.isArray(item.options) && item.options.length >= 2 ? [...item.options] : ['', ''],
+                correctIndex: Number.isInteger(item.correctIndex) ? item.correctIndex : 0
+            }));
+        }
+        return [{
+            q: String(quizData.q || ''),
+            options: Array.isArray(quizData.options) && quizData.options.length >= 2 ? [...quizData.options] : ['', ''],
+            correctIndex: Number.isInteger(quizData.correctIndex) ? quizData.correctIndex : 0
+        }];
+    }
+
     function populateContentTypeFields(m) {
         const type = m.type || 'text';
-        if (type === 'text') {
-            document.getElementById('m-text').value = m.content || '';
-            tempDescImageData = m.descImage || '';
+        if (type === 'text' || type === 'image') {
+            document.getElementById('m-text').value = type === 'text' ? (m.content || '') : '';
+            const imgSrc = m.descImage || (type === 'image' ? (m.content || '') : '');
+            tempDescImageData = imgSrc;
             const urlEl = document.getElementById('m-desc-img-url');
-            if (urlEl) urlEl.value = (m.descImage && !m.descImage.startsWith('data:')) ? m.descImage : '';
+            if (urlEl) urlEl.value = (imgSrc && !imgSrc.startsWith('data:')) ? imgSrc : '';
             const capEl = document.getElementById('m-desc-img-caption');
             if (capEl) capEl.value = m.descImageCaption || '';
             updateDescImgPreview();
         }
-        else if (type === 'video') document.getElementById('m-video').value = m.content || '';
+        else if (type === 'video') {
+            document.getElementById('m-video').value = m.content || '';
+            const ratioSel = document.getElementById('m-video-ratio');
+            if (ratioSel) ratioSel.value = m.videoRatio || (/\/shorts\//i.test(m.content || '') ? '9:16' : '16:9');
+            const hint = document.getElementById('video-ratio-auto-hint');
+            if (hint) hint.style.display = 'none';
+        }
         else if (type === 'audio') document.getElementById('m-audio').value = m.content || '';
         else if (type === 'link') document.getElementById('m-link').value = m.content || '';
         else if (type === 'transition') document.getElementById('m-transition').value = m.content || '';
         else if (type === 'quiz' && m.quizData) {
-            tempQuizOptions = [...(m.quizData.options || ['', ''])];
-            tempQuizCorrect = m.quizData.correctIndex || 0;
-            document.getElementById('q-text').value = m.quizData.q || '';
+            tempQuizQuestions = normalizeQuizQuestions(m.quizData);
+            tempQuizActiveIdx = 0;
             document.getElementById('q-msg-correct').value = m.quizData.msgCorrect || getMsg('stuCorrectDefault');
             document.getElementById('q-msg-incorrect').value = m.quizData.msgIncorrect || getMsg('stuIncorrectDefault');
         }
@@ -5868,6 +6080,10 @@
         document.getElementById('emoji-strip').classList.remove('open');
         clearDescImage();
         document.getElementById('m-video').value = '';
+        const ratioSel = document.getElementById('m-video-ratio');
+        if (ratioSel) ratioSel.value = '16:9';
+        const vHint = document.getElementById('video-ratio-auto-hint');
+        if (vHint) vHint.style.display = 'none';
         document.getElementById('m-audio').value = '';
         document.getElementById('m-link').value = '';
         document.getElementById('m-transition').value = '';
@@ -5893,8 +6109,8 @@
         document.getElementById('q-text').value = '';
         document.getElementById('q-msg-correct').value = getMsg('stuCorrectDefault');
         document.getElementById('q-msg-incorrect').value = getMsg('stuIncorrectDefault');
-        tempQuizOptions = ['', '', ''];
-        tempQuizCorrect = 0;
+        tempQuizQuestions = [{ q: '', options: ['', '', ''], correctIndex: 0 }];
+        tempQuizActiveIdx = 0;
         document.getElementById('arrows-list').innerHTML = '';
         updateDescCharCount();
         toggleInputs(false);
@@ -5914,11 +6130,24 @@
     function toggleInputs(isUserChange) {
         const type = document.getElementById('m-type').value;
         ['text', 'video', 'audio', 'link', 'transition', 'quiz'].forEach(t => {
-            document.getElementById(`group-${t}`).style.display = type === t ? 'block' : 'none';
+            const el = document.getElementById(`group-${t}`);
+            if (el) el.style.display = type === t ? 'block' : 'none';
         });
+        const mediaGroup = document.getElementById('group-desc-media');
+        const mediaBox = document.getElementById('desc-media-box');
+        const mediaHeading = document.getElementById('desc-media-heading');
+        if (mediaGroup) {
+            const showMedia = type === 'text' || type === 'image';
+            mediaGroup.style.display = showMedia ? 'block' : 'none';
+            if (mediaBox) mediaBox.classList.toggle('is-primary-image', type === 'image');
+            if (mediaHeading) mediaHeading.textContent = getMsg(type === 'image' ? 'descImgLabelPrimary' : 'descImgLabel');
+        }
         if (type === 'quiz') {
-            if (isUserChange) { tempQuizOptions = ['', '', '']; tempQuizCorrect = 0; }
-            renderQuizOptions();
+            if (isUserChange && (!tempQuizQuestions || tempQuizQuestions.length === 0)) {
+                tempQuizQuestions = [{ q: '', options: ['', '', ''], correctIndex: 0 }];
+                tempQuizActiveIdx = 0;
+            }
+            renderQuizBuilder();
         }
     }
 
@@ -5976,20 +6205,103 @@
         if (ta && el) el.textContent = `${ta.value.length} ${currentLang === 'uk' ? 'симв.' : 'chars'}`;
     }
 
+    // Multi-Question Quiz Builder
+    function getActiveQuizQuestion() {
+        if (!tempQuizQuestions || tempQuizQuestions.length === 0) {
+            tempQuizQuestions = [{ q: '', options: ['', '', ''], correctIndex: 0 }];
+            tempQuizActiveIdx = 0;
+        }
+        if (tempQuizActiveIdx >= tempQuizQuestions.length) tempQuizActiveIdx = tempQuizQuestions.length - 1;
+        if (tempQuizActiveIdx < 0) tempQuizActiveIdx = 0;
+        return tempQuizQuestions[tempQuizActiveIdx];
+    }
+
+    function onQuizQuestionTextInput(val) {
+        const cur = getActiveQuizQuestion();
+        cur.q = val;
+    }
+
+    function renderQuizBuilder() {
+        const bar = document.getElementById('quiz-q-bar');
+        const counter = document.getElementById('quiz-q-counter');
+        const delBtn = document.getElementById('btn-del-quiz-q');
+        const qInput = document.getElementById('q-text');
+        const qLbl = document.getElementById('q-text-label');
+        const cur = getActiveQuizQuestion();
+
+        if (bar) {
+            bar.innerHTML = '';
+            tempQuizQuestions.forEach((_, idx) => {
+                const pill = document.createElement('button');
+                pill.type = 'button';
+                pill.className = 'quiz-q-pill' + (idx === tempQuizActiveIdx ? ' active' : '');
+                pill.textContent = String(idx + 1);
+                pill.title = (currentLang === 'uk' ? 'Питання ' : 'Question ') + (idx + 1);
+                pill.onclick = () => selectQuizQuestion(idx);
+                bar.appendChild(pill);
+            });
+            if (tempQuizQuestions.length < 15) {
+                const addBtn = document.createElement('button');
+                addBtn.type = 'button';
+                addBtn.className = 'quiz-q-add';
+                addBtn.textContent = currentLang === 'uk' ? '+ Питання' : '+ Question';
+                addBtn.onclick = addQuizQuestion;
+                bar.appendChild(addBtn);
+            }
+        }
+        if (counter) {
+            counter.textContent = currentLang === 'uk'
+                ? `Питання ${tempQuizActiveIdx + 1} із ${tempQuizQuestions.length}`
+                : `Question ${tempQuizActiveIdx + 1} of ${tempQuizQuestions.length}`;
+        }
+        if (delBtn) delBtn.style.display = tempQuizQuestions.length > 1 ? 'inline-flex' : 'none';
+        if (qLbl) {
+            qLbl.textContent = tempQuizQuestions.length > 1
+                ? (currentLang === 'uk' ? `Запитання #${tempQuizActiveIdx + 1}:` : `Question #${tempQuizActiveIdx + 1}:`)
+                : getMsg('modalQuizQ');
+        }
+        if (qInput) qInput.value = cur.q || '';
+        renderQuizOptions();
+    }
+
+    function selectQuizQuestion(idx) {
+        if (idx < 0 || idx >= tempQuizQuestions.length) return;
+        tempQuizActiveIdx = idx;
+        renderQuizBuilder();
+    }
+
+    function addQuizQuestion() {
+        if (tempQuizQuestions.length >= 15) {
+            return showStatus(currentLang === 'uk' ? 'Максимум 15 питань в одному тесті!' : 'Max 15 questions per quiz!', 'warning');
+        }
+        tempQuizQuestions.push({ q: '', options: ['', '', ''], correctIndex: 0 });
+        tempQuizActiveIdx = tempQuizQuestions.length - 1;
+        renderQuizBuilder();
+        setTimeout(() => { const el = document.getElementById('q-text'); if (el) el.focus(); }, 20);
+    }
+
+    function removeCurrentQuizQuestion() {
+        if (tempQuizQuestions.length <= 1) return;
+        tempQuizQuestions.splice(tempQuizActiveIdx, 1);
+        if (tempQuizActiveIdx >= tempQuizQuestions.length) tempQuizActiveIdx = tempQuizQuestions.length - 1;
+        renderQuizBuilder();
+    }
+
     function renderQuizOptions() {
         const container = document.getElementById('quiz-options-container');
         const phOpt = currentLang === 'uk' ? 'Варіант' : 'Option';
+        const cur = getActiveQuizQuestion();
         container.innerHTML = '';
-        tempQuizOptions.forEach((opt, i) => {
+        cur.options.forEach((opt, i) => {
             const row = document.createElement('div');
             row.style.cssText = 'display:flex; align-items:center; gap:8px; margin-bottom:6px;';
             row.innerHTML = `
-                <input type="radio" name="q-radio-correct" value="${i}" ${tempQuizCorrect === i ? 'checked' : ''} style="width:auto; cursor:pointer;">
+                <input type="radio" name="q-radio-correct" value="${i}" ${cur.correctIndex === i ? 'checked' : ''} style="width:auto; cursor:pointer;">
                 <input type="text" value="${escapeHtml(opt)}" placeholder="${phOpt} ${i + 1}" style="flex:1;">
-                ${tempQuizOptions.length > 2 ? `<button type="button" class="btn-danger-ghost btn-sm" title="Delete">✖</button>` : ''}
+                ${cur.options.length > 2 ? `<button type="button" class="btn-danger-ghost btn-sm" title="Delete">✖</button>` : ''}
             `;
-            row.querySelector('input[type="radio"]').addEventListener('change', () => { tempQuizCorrect = i; });
-            row.querySelector('input[type="text"]').addEventListener('input', (e) => { tempQuizOptions[i] = e.target.value; });
+            row.querySelector('input[type="radio"]').addEventListener('change', () => { cur.correctIndex = i; });
+            row.querySelector('input[type="text"]').addEventListener('input', (e) => { cur.options[i] = e.target.value; });
             const del = row.querySelector('button');
             if (del) del.addEventListener('click', () => removeQuizOption(i));
             container.appendChild(row);
@@ -5997,15 +6309,17 @@
     }
 
     function addQuizOption() {
-        if (tempQuizOptions.length >= 6) return showStatus(currentLang === 'uk' ? 'Максимум 6 варіантів!' : 'Max 6 options!', 'warning');
-        tempQuizOptions.push('');
+        const cur = getActiveQuizQuestion();
+        if (cur.options.length >= 6) return showStatus(currentLang === 'uk' ? 'Максимум 6 варіантів!' : 'Max 6 options!', 'warning');
+        cur.options.push('');
         renderQuizOptions();
     }
 
     function removeQuizOption(index) {
-        tempQuizOptions.splice(index, 1);
-        if (tempQuizCorrect >= tempQuizOptions.length) tempQuizCorrect = Math.max(0, tempQuizOptions.length - 1);
-        else if (index < tempQuizCorrect) tempQuizCorrect--;
+        const cur = getActiveQuizQuestion();
+        cur.options.splice(index, 1);
+        if (cur.correctIndex >= cur.options.length) cur.correctIndex = Math.max(0, cur.options.length - 1);
+        else if (index < cur.correctIndex) cur.correctIndex--;
         renderQuizOptions();
     }
 
@@ -6091,43 +6405,78 @@
         const title = document.getElementById('m-title').value.trim();
         const type = document.getElementById('m-type').value;
 
-        let content = '', quizData = null, descImage = '', descImageCaption = '';
+        let content = '', quizData = null, descImage = '', descImageCaption = '', videoRatio = '';
         if (type === 'text') {
             content = document.getElementById('m-text').value;
             descImage = tempDescImageData || '';
             descImageCaption = (document.getElementById('m-desc-img-caption')?.value || '').trim();
         }
-        else if (type === 'video') content = parseYouTubeEmbed(document.getElementById('m-video').value.trim());
+        else if (type === 'image') {
+            descImage = tempDescImageData || '';
+            descImageCaption = (document.getElementById('m-desc-img-caption')?.value || '').trim();
+            content = descImage;
+            if (!descImage && shape !== 'label') {
+                switchModalTab('main');
+                errDiv.textContent = getMsg('errNoImage');
+                errDiv.style.display = 'block';
+                return;
+            }
+        }
+        else if (type === 'video') {
+            const rawVid = document.getElementById('m-video').value.trim();
+            const chosenRatio = document.getElementById('m-video-ratio')?.value || '16:9';
+            videoRatio = chosenRatio;
+            if (/youtube\.com\/shorts\//i.test(rawVid) && chosenRatio === '16:9') videoRatio = '9:16';
+            content = parseYouTubeEmbed(rawVid);
+        }
         else if (type === 'audio') content = document.getElementById('m-audio').value.trim();
         else if (type === 'link') content = document.getElementById('m-link').value.trim();
         else if (type === 'transition') content = document.getElementById('m-transition').value.trim();
         else if (type === 'quiz') {
-            const qText = document.getElementById('q-text').value.trim();
-            if (!qText && shape !== 'label') {
-                switchModalTab('main');
-                errDiv.textContent = getMsg('errNoQuestion');
-                errDiv.style.display = 'block';
-                return;
-            }
-            if (qText || shape !== 'label') {
-                const cleaned = [];
-                let mappedCorrect = 0;
-                tempQuizOptions.forEach((o, origIdx) => {
-                    if (o.trim() !== '') {
-                        if (origIdx === tempQuizCorrect) mappedCorrect = cleaned.length;
-                        cleaned.push(o.trim());
+            const curQ = getActiveQuizQuestion();
+            curQ.q = document.getElementById('q-text').value;
+            const anyFilled = tempQuizQuestions.some(q => q.q.trim() !== '' || q.options.some(o => o.trim() !== ''));
+            if (anyFilled || shape !== 'label') {
+                const cleanedQuestions = [];
+                for (let qi = 0; qi < tempQuizQuestions.length; qi++) {
+                    const item = tempQuizQuestions[qi];
+                    const qText = (item.q || '').trim();
+                    if (!qText) {
+                        tempQuizActiveIdx = qi;
+                        renderQuizBuilder();
+                        switchModalTab(shape === 'label' ? 'style' : 'main');
+                        errDiv.textContent = tempQuizQuestions.length > 1
+                            ? `${currentLang === 'uk' ? 'Питання' : 'Question'} #${qi + 1}: ${getMsg('errNoQuestion')}`
+                            : getMsg('errNoQuestion');
+                        errDiv.style.display = 'block';
+                        return;
                     }
-                });
-                if (cleaned.length < 2) {
-                    switchModalTab(shape === 'label' ? 'style' : 'main');
-                    errDiv.textContent = getMsg('errMinOptions');
-                    errDiv.style.display = 'block';
-                    return;
+                    const cleanedOpts = [];
+                    let mappedCorrect = 0;
+                    (item.options || []).forEach((o, origIdx) => {
+                        if (o.trim() !== '') {
+                            if (origIdx === item.correctIndex) mappedCorrect = cleanedOpts.length;
+                            cleanedOpts.push(o.trim());
+                        }
+                    });
+                    if (cleanedOpts.length < 2) {
+                        tempQuizActiveIdx = qi;
+                        renderQuizBuilder();
+                        switchModalTab(shape === 'label' ? 'style' : 'main');
+                        errDiv.textContent = tempQuizQuestions.length > 1
+                            ? `${currentLang === 'uk' ? 'Питання' : 'Question'} #${qi + 1}: ${getMsg('errMinOptions')}`
+                            : getMsg('errMinOptions');
+                        errDiv.style.display = 'block';
+                        return;
+                    }
+                    cleanedQuestions.push({ q: qText, options: cleanedOpts, correctIndex: mappedCorrect });
                 }
+                const first = cleanedQuestions[0];
                 quizData = {
-                    q: qText,
-                    options: cleaned,
-                    correctIndex: mappedCorrect,
+                    questions: cleanedQuestions,
+                    q: first.q,
+                    options: first.options,
+                    correctIndex: first.correctIndex,
                     msgCorrect: document.getElementById('q-msg-correct').value,
                     msgIncorrect: document.getElementById('q-msg-incorrect').value
                 };
@@ -6158,7 +6507,7 @@
                 isItalic: document.getElementById('btn-italic').classList.contains('active'),
                 isUnderline: document.getElementById('btn-underline').classList.contains('active'),
                 title: title || labelText,
-                type, content, descImage, descImageCaption, quizData
+                type, content, descImage, descImageCaption, videoRatio, quizData
             };
         } else {
             if (!title) {
@@ -6175,7 +6524,7 @@
                     color: document.getElementById('m-color').value,
                     opNormal: parseInt(document.getElementById('m-op-normal').value, 10),
                     opHover: parseInt(document.getElementById('m-op-hover').value, 10),
-                    type, content, descImage, descImageCaption, quizData
+                    type, content, descImage, descImageCaption, videoRatio, quizData
                 };
             } else {
                 mData = {
@@ -6186,7 +6535,7 @@
                     icon: document.getElementById('m-icon').value,
                     color: document.getElementById('m-color').value,
                     animation: document.getElementById('m-animation').value || 'auto',
-                    type, content, descImage, descImageCaption, quizData
+                    type, content, descImage, descImageCaption, videoRatio, quizData
                 };
             }
         }
@@ -6335,21 +6684,36 @@
         const ptPreset = POINT_SIZE_PRESETS[projectSettings.pointSize] || POINT_SIZE_PRESETS.m;
 
         const safeMarkers = markers.map(m => {
-            const quizSafe = m.quizData ? {
-                ...m.quizData,
-                q: escapeHtml(m.quizData.q),
-                options: (m.quizData.options || []).map(escapeHtml),
-                msgCorrect: escapeHtml(m.quizData.msgCorrect || ''),
-                msgIncorrect: escapeHtml(m.quizData.msgIncorrect || '')
-            } : null;
+            let quizSafe = null;
+            if (m.quizData) {
+                const normQs = normalizeQuizQuestions(m.quizData).map(item => ({
+                    q: escapeHtml(item.q),
+                    options: (item.options || []).map(escapeHtml),
+                    correctIndex: item.correctIndex || 0
+                }));
+                const firstQ = normQs[0] || { q: '', options: [], correctIndex: 0 };
+                quizSafe = {
+                    questions: normQs,
+                    q: firstQ.q,
+                    options: firstQ.options,
+                    correctIndex: firstQ.correctIndex,
+                    msgCorrect: escapeHtml(m.quizData.msgCorrect || ''),
+                    msgIncorrect: escapeHtml(m.quizData.msgIncorrect || '')
+                };
+            }
+
+            const imgSrc = (m.type === 'text' || m.type === 'image')
+                ? (m.descImage || (m.type === 'image' ? (m.content || '') : ''))
+                : '';
 
             return {
                 ...m,
                 title: escapeHtml(m.title || m.labelText || ''),
                 labelText: m.shape === 'label' ? escapeHtml(m.labelText || '').replace(/\n/g, '<br>') : undefined,
                 content: m.type === 'text' ? formatRichText(m.content) : (m.content || ''),
-                descImage: m.type === 'text' && m.descImage ? m.descImage : '',
-                descImageCaption: m.type === 'text' && m.descImageCaption ? escapeHtml(m.descImageCaption) : '',
+                descImage: imgSrc,
+                descImageCaption: (m.type === 'text' || m.type === 'image') && m.descImageCaption ? escapeHtml(m.descImageCaption) : '',
+                videoRatio: m.type === 'video' ? (m.videoRatio || (/\/shorts\//i.test(m.content || '') ? '9:16' : '16:9')) : undefined,
                 quizData: quizSafe
             };
         });
@@ -6359,7 +6723,13 @@
             fitView: getMsg('titleFitView'),
             openLink: getMsg('stuOpenLink'), openYT: getMsg('stuOpenYouTube'), openDriveAudio: getMsg('stuOpenDriveAudio'),
             openAudioLink: getMsg('stuOpenAudioLink'), downloadAudio: getMsg('stuDownloadAudio'),
-            checkAnswer: getMsg('stuCheckAnswer'), selectOption: getMsg('stuSelectOption'),
+            checkAnswer: getMsg('stuCheckAnswer'),
+            nextQuestion: getMsg('stuNextQuestion'),
+            showResult: getMsg('stuShowResult'),
+            retryQuiz: getMsg('stuRetryQuiz'),
+            questionOf: getMsg('stuQuestionOf'),
+            quizResultTitle: getMsg('stuQuizResultTitle'),
+            selectOption: getMsg('stuSelectOption'),
             correctDef: getMsg('stuCorrectDefault'), incorrectDef: getMsg('stuIncorrectDefault'),
             zoomImgHint: currentLang === 'uk' ? 'Натисніть, щоб збільшити' : 'Click to enlarge'
         };
@@ -6447,7 +6817,8 @@
                     extra = ` background: rgba(${r},${g},${b},${op}); padding: 0.7cqw 1.4cqw; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.14);`;
                 }
                 const sz = m.labelSize || 22;
-                const isInteractive = Boolean(m.content || m.descImage || (m.quizData && m.quizData.q));
+                const hasQuiz = Boolean(m.quizData && ((m.quizData.questions && m.quizData.questions.length > 0) || m.quizData.q));
+                const isInteractive = Boolean(m.content || m.descImage || hasQuiz);
                 const onClickAttr = isInteractive ? `onclick="if(window.genHasMovedPan) return; openGenModal(${i})"` : '';
                 html += `        <div class="gen-label" ${onClickAttr} style="position: absolute; top: ${m.y}%; left: ${m.x}%; transform: ${transformStr}; color: ${escapeHtml(m.labelColor || '#0f172a')}; font-size: clamp(9px, calc(${sz} * 0.1cqw), ${sz}px); font-weight: ${fw}; font-style: ${fs}; text-decoration: ${td}; pointer-events: auto; z-index: 8; text-align: center; white-space: pre-wrap; width: max-content; ${isInteractive ? 'cursor: pointer;' : ''}${extra}">${m.labelText}</div>\n`;
             } else if (m.shape !== 'polygon') {
@@ -6505,15 +6876,38 @@
     .gen-arrow-label { background: rgba(255,255,255,0.94); color: #0f172a; border: 1.5px solid #2563eb; border-radius: 999px; padding: 0.25cqw 0.85cqw; font-size: clamp(9px, 1.05cqw, 12.5px); font-weight: 600; line-height: 1.25; white-space: nowrap; max-width: 38cqw; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 6px rgba(15,23,42,0.18); pointer-events: none; z-index: 7; }
     .gen-desc-figure { margin: 12px 0 4px; text-align: center; }
     .gen-desc-img-wrap { position: relative; display: inline-block; max-width: 100%; cursor: zoom-in; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc; }
-    .gen-desc-img { display: block; max-width: 100%; max-height: 300px; width: auto; height: auto; object-fit: contain; transition: transform 0.2s ease; }
+    .gen-desc-img { display: block; max-width: 100%; max-height: 360px; width: auto; height: auto; object-fit: contain; transition: transform 0.2s ease; }
+    .gen-modal-image .gen-desc-img { max-height: 64dvh; }
     .gen-desc-img-wrap:hover .gen-desc-img { transform: scale(1.02); }
     .gen-desc-zoom-badge { position: absolute; bottom: 8px; right: 8px; background: rgba(15,23,42,0.72); color: #fff; font-size: 11px; padding: 3px 7px; border-radius: 999px; pointer-events: none; }
     .gen-desc-caption { font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.4; }
-    .gen-tooltip { position: absolute; background: #0f172a; color: #fff; padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity 0.18s; z-index: 40; box-shadow: 0 4px 10px rgba(0,0,0,0.22); }
-    .gen-marker:hover .gen-tooltip, .gen-marker.touch-active .gen-tooltip { opacity: 1; }
+    /* Adaptive Video Player & Modal Sizing */
+    #gen-modal-window.gen-modal-image { max-width: min(760px, 94vw) !important; max-height: 92dvh !important; }
+    #gen-modal-window.gen-modal-vid-16x9 { max-width: min(860px, 94vw) !important; max-height: 92dvh !important; }
+    #gen-modal-window.gen-modal-vid-9x16 { max-width: min(440px, 94vw) !important; max-height: 94dvh !important; }
+    #gen-modal-window.gen-modal-vid-1x1 { max-width: min(560px, 94vw) !important; max-height: 92dvh !important; }
+    .gen-video-stage { position: relative; overflow: hidden; border-radius: 12px; background: #000; margin: 0 auto; box-shadow: 0 6px 20px rgba(15,23,42,0.18); }
+    .gen-video-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .gen-video-16x9 { width: 100%; aspect-ratio: 16 / 9; max-height: 70dvh; }
+    .gen-video-9x16 { height: min(72dvh, 640px); aspect-ratio: 9 / 16; max-width: 100%; width: auto; }
+    .gen-video-1x1 { height: min(66dvh, 480px); aspect-ratio: 1 / 1; max-width: 100%; width: auto; }
+    .gen-video-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .gen-ratio-btns { display: inline-flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 999px; border: 1px solid #e2e8f0; }
+    .gen-ratio-btn { border: none; background: transparent; color: #475569; font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+    .gen-ratio-btn.active { background: #2563eb; color: #fff; }
+    /* Multi-Question Quiz Styles */
+    .gen-quiz-prog { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12.5px; font-weight: 600; color: #64748b; }
+    .gen-quiz-bar-bg { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .gen-quiz-bar-fill { height: 100%; background: #2563eb; border-radius: 999px; transition: width 0.25s ease; }
     .gen-quiz-option { display: flex; align-items: center; gap: 11px; cursor: pointer; padding: 13px 14px; background: #f8fafc; border-radius: 10px; border: 1.5px solid #e2e8f0; transition: background 0.15s, border-color 0.15s; font-size: 15px; line-height: 1.4; margin-bottom: 9px; }
     .gen-quiz-option:hover { border-color: #93c5fd; background: #eff6ff; }
+    .gen-quiz-option.opt-correct { background: #f0fdf4 !important; border-color: #22c55e !important; color: #166534; font-weight: 600; }
+    .gen-quiz-option.opt-wrong { background: #fef2f2 !important; border-color: #ef4444 !important; color: #991b1b; }
     .gen-quiz-option input[type="radio"] { width: 19px; height: 19px; cursor: pointer; margin: 0; flex-shrink: 0; accent-color: #2563eb; }
+    .gen-quiz-summary { text-align: center; padding: 14px 8px 6px; }
+    .gen-quiz-score { font-size: 36px; font-weight: 800; color: #0f172a; margin: 6px 0; }
+    .gen-tooltip { position: absolute; background: #0f172a; color: #fff; padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity 0.18s; z-index: 40; box-shadow: 0 4px 10px rgba(0,0,0,0.22); }
+    .gen-marker:hover .gen-tooltip, .gen-marker.touch-active .gen-tooltip { opacity: 1; }
     .gen-label { transition: filter 0.18s; width: max-content; line-height: 1.3; }
     .gen-label:hover { filter: brightness(1.06); }
     .gen-sheet-handle { display: none; width: 40px; height: 4px; border-radius: 99px; background: #cbd5e1; margin: -6px auto 12px; }
@@ -6526,7 +6920,9 @@
     #gen-int-wrapper.gen-is-panning { cursor: grabbing !important; }
     @media (max-width: 640px) {
         #gen-modal { align-items: flex-end; padding: 0; }
-        #gen-modal-window { width: 100% !important; max-width: 100% !important; max-height: 82dvh !important; border-radius: 20px 20px 0 0 !important; transform: translateY(100%); padding: 18px 18px calc(26px + env(safe-area-inset-bottom, 0px)) !important; }
+        #gen-modal-window { width: 100% !important; max-width: 100% !important; max-height: 86dvh !important; border-radius: 20px 20px 0 0 !important; transform: translateY(100%); padding: 18px 18px calc(26px + env(safe-area-inset-bottom, 0px)) !important; }
+        #gen-modal-window.gen-modal-vid-9x16 { max-height: 92dvh !important; }
+        .gen-video-9x16 { height: min(66dvh, 560px); max-width: 100%; }
         .gen-sheet-handle { display: block; }
         .gen-tooltip { font-size: 11px; padding: 4px 7px; max-width: 160px; }
         #gen-zoom-controls button { width: 30px !important; height: 30px !important; }
@@ -6732,43 +7128,122 @@
             activeTouchIndex = null;
         }
     });
+    let genQuizState = null;
+
+    function resetGenModalClasses(win) {
+        if (!win) return;
+        win.classList.remove('gen-modal-image', 'gen-modal-vid-16x9', 'gen-modal-vid-9x16', 'gen-modal-vid-1x1');
+    }
+
+    function appendGenDescImage(body, d) {
+        if (!d.descImage) return;
+        const fig = document.createElement('figure');
+        fig.className = 'gen-desc-figure';
+        const wrap = document.createElement('div');
+        wrap.className = 'gen-desc-img-wrap';
+        wrap.title = genText.zoomImgHint || '';
+        const im = document.createElement('img');
+        im.className = 'gen-desc-img';
+        im.src = d.descImage;
+        im.alt = '';
+        const badge = document.createElement('span');
+        badge.className = 'gen-desc-zoom-badge';
+        badge.textContent = '🔍';
+        wrap.appendChild(im);
+        wrap.appendChild(badge);
+        wrap.onclick = function() { openGenLightbox(d.descImage, d.descImageCaption || d.title); };
+        fig.appendChild(wrap);
+        if (d.descImageCaption) {
+            const fc = document.createElement('figcaption');
+            fc.className = 'gen-desc-caption';
+            fc.innerHTML = d.descImageCaption;
+            fig.appendChild(fc);
+        }
+        body.appendChild(fig);
+    }
+
+    window.setGenVideoRatio = function(ratio) {
+        const r = (ratio === '9:16' || ratio === '1:1') ? ratio : '16:9';
+        const win = document.getElementById('gen-modal-window');
+        const stage = document.getElementById('gen-video-stage');
+        resetGenModalClasses(win);
+        const key = r.replace(':', 'x');
+        if (win) win.classList.add('gen-modal-vid-' + key);
+        if (stage) stage.className = 'gen-video-stage gen-video-' + key;
+        document.querySelectorAll('.gen-ratio-btn').forEach(function(b) {
+            b.classList.toggle('active', b.getAttribute('data-ratio') === r);
+        });
+    };
+
+    function getGenQuizQuestions(qData) {
+        if (!qData) return [];
+        if (Array.isArray(qData.questions) && qData.questions.length > 0) return qData.questions;
+        if (qData.q) return [{ q: qData.q, options: qData.options || [], correctIndex: qData.correctIndex || 0 }];
+        return [];
+    }
+
+    function renderGenQuizQuestion() {
+        const body = document.getElementById('gen-modal-body');
+        if (!genQuizState || !body) return;
+        const qs = genQuizState.questions;
+        const total = qs.length;
+        const idx = genQuizState.qIndex;
+        const q = qs[idx];
+        if (!q) return;
+
+        let qHtml = '';
+        if (total > 1) {
+            const pct = Math.round(((idx + 1) / total) * 100);
+            const progLabel = (genText.questionOf || 'Question {cur} of {total}')
+                .replace('{cur}', String(idx + 1))
+                .replace('{total}', String(total));
+            qHtml += '<div class="gen-quiz-prog"><span>' + progLabel + '</span><span>' + pct + '%</span></div>';
+            qHtml += '<div class="gen-quiz-bar-bg"><div class="gen-quiz-bar-fill" style="width:' + pct + '%;"></div></div>';
+        }
+        qHtml += '<div style="font-weight:700;margin-bottom:14px;font-size:16px;color:#0f172a;line-height:1.45;">' + q.q + '</div><div id="gquiz-opts">';
+        (q.options || []).forEach(function(opt, oi) {
+            qHtml += '<label class="gen-quiz-option" data-opt="' + oi + '"><input type="radio" name="gquiz" value="' + oi + '"><span>' + opt + '</span></label>';
+        });
+        qHtml += '</div>';
+        qHtml += '<div id="gquiz-action-wrap"><button onclick="checkQuiz(' + genQuizState.markerIndex + ')" style="margin-top:14px;padding:13px 20px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:15.5px;">' + genText.checkAnswer + '</button></div>';
+        qHtml += '<div id="gquiz-res" style="margin-top:14px;font-weight:700;text-align:center;font-size:15px;"></div>';
+        body.innerHTML = qHtml;
+    }
+
     function openGenModal(i) {
         if (window.genHasMovedPan) return;
         const d = genData[i];
         if (!d) return;
         if (d.type === 'transition') { window.location.href = d.content; return; }
+        const modal = document.getElementById('gen-modal');
+        const win = document.getElementById('gen-modal-window');
+        resetGenModalClasses(win);
         document.getElementById('gen-modal-title').innerHTML = d.title || d.labelText || '';
         const body = document.getElementById('gen-modal-body');
         if (d.type === 'text') {
             body.innerHTML = d.content || '';
-            if (d.descImage) {
-                const fig = document.createElement('figure');
-                fig.className = 'gen-desc-figure';
-                const wrap = document.createElement('div');
-                wrap.className = 'gen-desc-img-wrap';
-                wrap.title = genText.zoomImgHint || '';
-                const im = document.createElement('img');
-                im.className = 'gen-desc-img';
-                im.src = d.descImage;
-                im.alt = '';
-                const badge = document.createElement('span');
-                badge.className = 'gen-desc-zoom-badge';
-                badge.textContent = '🔍';
-                wrap.appendChild(im);
-                wrap.appendChild(badge);
-                wrap.onclick = function() { openGenLightbox(d.descImage, d.descImageCaption || d.title); };
-                fig.appendChild(wrap);
-                if (d.descImageCaption) {
-                    const fc = document.createElement('figcaption');
-                    fc.className = 'gen-desc-caption';
-                    fc.innerHTML = d.descImageCaption;
-                    fig.appendChild(fc);
-                }
-                body.appendChild(fig);
-            }
+            appendGenDescImage(body, d);
+        } else if (d.type === 'image') {
+            win.classList.add('gen-modal-image');
+            body.innerHTML = '';
+            appendGenDescImage(body, d);
         } else if (d.type === 'video') {
             const watchUrl = d.content.replace('/embed/', '/watch?v=');
-            body.innerHTML = '<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:10px;background:#000;"><iframe src="' + d.content + '" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div><div style="text-align:center;margin-top:12px;"><a href="' + watchUrl + '" target="_blank" rel="noopener" style="font-size:13.5px;color:#2563eb;text-decoration:underline;font-weight:500;">' + genText.openYT + '</a></div>';
+            const initRatio = (d.videoRatio === '9:16' || d.videoRatio === '1:1') ? d.videoRatio : '16:9';
+            const rKey = initRatio.replace(':', 'x');
+            win.classList.add('gen-modal-vid-' + rKey);
+            body.innerHTML =
+                '<div id="gen-video-stage" class="gen-video-stage gen-video-' + rKey + '">' +
+                    '<iframe src="' + d.content + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;fullscreen" allowfullscreen></iframe>' +
+                '</div>' +
+                '<div class="gen-video-bar">' +
+                    '<div class="gen-ratio-btns">' +
+                        '<button type="button" class="gen-ratio-btn' + (initRatio === '16:9' ? ' active' : '') + '" data-ratio="16:9" onclick="setGenVideoRatio(this.dataset.ratio)">📺 16:9</button>' +
+                        '<button type="button" class="gen-ratio-btn' + (initRatio === '9:16' ? ' active' : '') + '" data-ratio="9:16" onclick="setGenVideoRatio(this.dataset.ratio)">📱 9:16</button>' +
+                        '<button type="button" class="gen-ratio-btn' + (initRatio === '1:1' ? ' active' : '') + '" data-ratio="1:1" onclick="setGenVideoRatio(this.dataset.ratio)">⬜ 1:1</button>' +
+                    '</div>' +
+                    '<a href="' + watchUrl + '" target="_blank" rel="noopener" style="font-size:13.5px;color:#2563eb;text-decoration:underline;font-weight:500;">' + genText.openYT + '</a>' +
+                '</div>';
         } else if (d.type === 'audio') {
             if (d.content.includes('drive.google.com')) {
                 const m = d.content.match(/[-\\w]{25,35}/);
@@ -6783,16 +7258,10 @@
         } else if (d.type === 'link') {
             body.innerHTML = '<a href="' + d.content + '" target="_blank" rel="noopener" style="display:block;background:#2563eb;color:#fff;padding:13px 20px;text-decoration:none;border-radius:10px;font-weight:600;text-align:center;">' + genText.openLink + '</a>';
         } else if (d.type === 'quiz' && d.quizData) {
-            const q = d.quizData;
-            let qHtml = '<div style="font-weight:700;margin-bottom:14px;font-size:16px;color:#0f172a;line-height:1.45;">' + q.q + '</div><div>';
-            q.options.forEach(function(opt, idx) {
-                qHtml += '<label class="gen-quiz-option"><input type="radio" name="gquiz" value="' + idx + '"><span>' + opt + '</span></label>';
-            });
-            qHtml += '</div><button onclick="checkQuiz(' + i + ')" style="margin-top:14px;padding:13px 20px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:15.5px;">' + genText.checkAnswer + '</button><div id="gquiz-res" style="margin-top:14px;font-weight:700;text-align:center;font-size:15px;"></div>';
-            body.innerHTML = qHtml;
+            const qs = getGenQuizQuestions(d.quizData);
+            genQuizState = { markerIndex: i, qIndex: 0, score: 0, answered: false, questions: qs };
+            renderGenQuizQuestion();
         }
-        const modal = document.getElementById('gen-modal');
-        const win = document.getElementById('gen-modal-window');
         modal.style.display = 'flex';
         setTimeout(function() { modal.style.opacity = '1'; win.style.transform = 'translateY(0)'; }, 10);
         if (typeof gtag === 'function') gtag('event', 'view_marker', { marker_title: d.title, marker_type: d.type });
@@ -6803,18 +7272,88 @@
         if (!modal || modal.style.display === 'none') return;
         modal.style.opacity = '0';
         win.style.transform = window.innerWidth <= 640 ? 'translateY(100%)' : 'translateY(18px)';
-        setTimeout(function() { modal.style.display = 'none'; document.getElementById('gen-modal-body').innerHTML = ''; }, 220);
+        setTimeout(function() {
+            modal.style.display = 'none';
+            document.getElementById('gen-modal-body').innerHTML = '';
+            resetGenModalClasses(win);
+            genQuizState = null;
+        }, 220);
     }
     function checkQuiz(i) {
         const d = genData[i];
+        if (!d || !d.quizData) return;
         const sel = document.querySelector('input[name="gquiz"]:checked');
         const res = document.getElementById('gquiz-res');
         if (!sel) { res.innerHTML = '<span style="color:#d97706;">' + genText.selectOption + '</span>'; return; }
-        const isCorrect = parseInt(sel.value, 10) === d.quizData.correctIndex;
+
+        const qs = genQuizState ? genQuizState.questions : getGenQuizQuestions(d.quizData);
+        const qIdx = genQuizState ? genQuizState.qIndex : 0;
+        const curQ = qs[qIdx];
+        if (!curQ) return;
+
+        const chosen = parseInt(sel.value, 10);
+        const isCorrect = chosen === curQ.correctIndex;
         const msg = isCorrect ? (d.quizData.msgCorrect || genText.correctDef) : (d.quizData.msgIncorrect || genText.incorrectDef);
         res.innerHTML = '<div style="color:' + (isCorrect ? '#166534' : '#991b1b') + ';background:' + (isCorrect ? '#f0fdf4' : '#fef2f2') + ';border:1.5px solid ' + (isCorrect ? '#bbf7d0' : '#fecaca') + ';padding:12px;border-radius:10px;">' + msg + '</div>';
+
+        // Highlight options clearly
+        document.querySelectorAll('#gquiz-opts .gen-quiz-option').forEach(function(lbl) {
+            const oi = parseInt(lbl.getAttribute('data-opt'), 10);
+            lbl.classList.remove('opt-correct', 'opt-wrong');
+            if (qs.length > 1) {
+                const inp = lbl.querySelector('input');
+                if (inp) inp.disabled = true;
+                if (oi === curQ.correctIndex) lbl.classList.add('opt-correct');
+                else if (oi === chosen && !isCorrect) lbl.classList.add('opt-wrong');
+            } else {
+                if (oi === chosen) lbl.classList.add(isCorrect ? 'opt-correct' : 'opt-wrong');
+            }
+        });
+
+        if (genQuizState && qs.length > 1 && !genQuizState.answered) {
+            genQuizState.answered = true;
+            if (isCorrect) genQuizState.score++;
+            const isLast = qIdx >= qs.length - 1;
+            const btnLabel = isLast ? (genText.showResult || 'Show Result') : (genText.nextQuestion || 'Next Question →');
+            const actWrap = document.getElementById('gquiz-action-wrap');
+            if (actWrap) {
+                actWrap.innerHTML = '<button onclick="nextGenQuizQuestion()" style="margin-top:14px;padding:13px 20px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:15.5px;">' + btnLabel + '</button>';
+            }
+        }
         if (typeof gtag === 'function') gtag('event', 'quiz_submission', { is_correct: isCorrect, quiz_title: d.title });
     }
+    window.nextGenQuizQuestion = function() {
+        if (!genQuizState) return;
+        const qs = genQuizState.questions;
+        if (genQuizState.qIndex < qs.length - 1) {
+            genQuizState.qIndex++;
+            genQuizState.answered = false;
+            renderGenQuizQuestion();
+            return;
+        }
+        const body = document.getElementById('gen-modal-body');
+        const total = qs.length;
+        const score = genQuizState.score;
+        const pct = Math.round((score / total) * 100);
+        const emoji = pct === 100 ? '🏆' : (pct >= 60 ? '🎉' : '📘');
+        const color = pct >= 80 ? '#16a34a' : (pct >= 50 ? '#d97706' : '#dc2626');
+        body.innerHTML =
+            '<div class="gen-quiz-summary">' +
+                '<div style="font-size:44px;line-height:1;">' + emoji + '</div>' +
+                '<div style="font-size:15px;font-weight:600;color:#64748b;margin-top:8px;">' + (genText.quizResultTitle || 'Quiz Result') + '</div>' +
+                '<div class="gen-quiz-score" style="color:' + color + ';">' + score + ' / ' + total + '</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#475569;margin-bottom:16px;">' + pct + '%</div>' +
+                '<div class="gen-quiz-bar-bg"><div class="gen-quiz-bar-fill" style="width:' + pct + '%;background:' + color + ';"></div></div>' +
+                '<button onclick="retryGenQuiz()" style="margin-top:12px;padding:13px 20px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:15px;">' + (genText.retryQuiz || '🔄 Try Again') + '</button>' +
+            '</div>';
+    };
+    window.retryGenQuiz = function() {
+        if (!genQuizState) return;
+        genQuizState.qIndex = 0;
+        genQuizState.score = 0;
+        genQuizState.answered = false;
+        renderGenQuizQuestion();
+    };
 <\/script>
 <!-- ClicPointProjectData: Збережені дані (НЕ ВИДАЛЯТИ ДЛЯ РЕДАГУВАННЯ!)
 <ClicPointProjectData>
@@ -8204,11 +8743,13 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
         handleZoom, resetZoom, toggleFullscreenStage, setLayerFilter, copyCode,
         closeModal, switchModalTab, updateModalLivePreview, toggleInputs,
         insertTag, insertMarkdownLink, toggleEmojiStrip, toggleDescExpand, toggleDescPreview, updateDescCharCount,
-        onDescImgUrlInput, handleDescImageFile, updateDescImgPreview, clearDescImage,
+        onDescImgUrlInput, handleDescImageFile, updateDescImgPreview, clearDescImage, onDescImgLoadOk, onDescImgLoadError,
+        onVideoUrlInput,
         closeArrowLabelModal, saveArrowLabelModal, deleteArrowFromLabelModal,
         openLmsExportModal, closeLmsExportModal, switchLmsTab, updateLmsOutputs,
         downloadQrPng, copyLmsUrl, copyMoodleCode, copyStandaloneEmbedForLms, shareToGoogleClassroom,
-        addQuizOption, startSelectingTarget, deleteMarker, duplicateCurrentMarker, saveMarker,
+        addQuizOption, addQuizQuestion, selectQuizQuestion, removeCurrentQuizQuestion, onQuizQuestionTextInput,
+        startSelectingTarget, deleteMarker, duplicateCurrentMarker, saveMarker,
         toggleDriveSaveMode, showNewThemeInput, hideNewThemeInput, submitSaveProjectToDrive,
         createNewTheme, submitMoveProject, setPmViewMode, renderProjectManagerView
     });
