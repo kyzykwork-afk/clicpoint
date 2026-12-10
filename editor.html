@@ -1135,7 +1135,6 @@
             max-width: 240px;
             width: 220px;
             height: 220px;
-            image-rendering: pixelated;
         }
         .lms-code-box {
             width: 100%;
@@ -2894,7 +2893,7 @@
             <!-- ВКЛАДКА 1: QR-КОД -->
             <div class="tab-pane active" id="lms-pane-qr">
                 <div class="lms-qr-stage">
-                    <canvas id="lms-qr-canvas" width="240" height="240"></canvas>
+                    <canvas id="lms-qr-canvas" width="480" height="480"></canvas>
                     <div id="lms-qr-status" style="font-size:12.5px; color:var(--text-muted);"></div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
                         <button type="button" class="btn-primary btn-sm" id="btn-download-qr" onclick="downloadQrPng()" data-i18n="btnDownloadQr">⬇ Завантажити QR-картку (.png)</button>
@@ -6977,11 +6976,12 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
     // ==========================================
     // 16B. PURE-JS ISO/IEC 18004 QR GENERATOR & LMS EXPORT (MOODLE / CLASSROOM / QR)
     // ==========================================
-    const QR_EC_M_TABLE = [
+    // ECC Level H (30% error correction, Versions 1..18) — safe for center logo overlay
+    const QR_EC_H_TABLE = [
         null,
-        [1, 10], [1, 16], [1, 26], [2, 18], [2, 24],
-        [4, 16], [4, 18], [4, 22], [5, 22], [5, 26],
-        [5, 30], [8, 22], [9, 22], [9, 24]
+        [1, 17], [1, 28], [2, 22], [4, 16], [4, 22], [4, 28],
+        [5, 26], [6, 26], [8, 24], [8, 28], [11, 24], [11, 28],
+        [16, 22], [16, 24], [18, 24], [16, 30], [19, 28], [21, 28]
     ];
 
     function qrAlignPositions(ver) {
@@ -7040,15 +7040,15 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
     function generateQRMatrix(text) {
         const bytes = new TextEncoder().encode(String(text || ''));
         let ver = 0;
-        for (let v = 1; v < QR_EC_M_TABLE.length; v++) {
-            const [nBlk, ecLen] = QR_EC_M_TABLE[v];
+        for (let v = 1; v < QR_EC_H_TABLE.length; v++) {
+            const [nBlk, ecLen] = QR_EC_H_TABLE[v];
             const dataCapBytes = Math.floor(qrNumRawDataModules(v) / 8) - nBlk * ecLen;
             const reqBits = 4 + (v <= 9 ? 8 : 16) + bytes.length * 8;
             if (reqBits <= dataCapBytes * 8) { ver = v; break; }
         }
         if (!ver) return null;
 
-        const [numBlocks, blockEccLen] = QR_EC_M_TABLE[ver];
+        const [numBlocks, blockEccLen] = QR_EC_H_TABLE[ver];
         const rawCodewords = Math.floor(qrNumRawDataModules(ver) / 8);
         const dataCapacityBytes = rawCodewords - numBlocks * blockEccLen;
 
@@ -7116,7 +7116,7 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
         }
 
         const drawFormat = (mask) => {
-            const data = (0b00 << 3) | mask; // ECC Level M = 00
+            const data = (0b10 << 3) | mask; // ECC Level H = 10 (30% recovery)
             let rem = data;
             for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
             const fBits = ((data << 10) | rem) ^ 0x5412;
@@ -7217,11 +7217,84 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
         return { size, ver, modules };
     }
 
+    let qrLogoCache = { src: '', img: null, ready: false };
+
+    function getQrLogoImage(onLoaded) {
+        const src = watermarkDataUrl || LOGO_URL;
+        if (!src) return null;
+        if (qrLogoCache.src === src && qrLogoCache.img) {
+            if (qrLogoCache.ready) return qrLogoCache.img;
+            if (onLoaded) qrLogoCache.img.addEventListener('load', onLoaded, { once: true });
+            return null;
+        }
+        const img = new Image();
+        if (!src.startsWith('data:')) img.crossOrigin = 'Anonymous';
+        qrLogoCache = { src, img, ready: false };
+        img.onload = () => {
+            qrLogoCache.ready = true;
+            if (onLoaded) onLoaded();
+        };
+        img.onerror = () => {
+            qrLogoCache.ready = false;
+        };
+        img.src = src;
+        return null;
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+    }
+
+    function drawQrLogoOverlay(ctx, matrixX, matrixY, matrixPx, logoImg) {
+        if (!logoImg || !logoImg.naturalWidth || !logoImg.naturalHeight) return;
+        const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+        // Safe bounding box inside QR matrix (<= 24% width x 20% height -> ~6% area vs 30% ECC-H capacity!)
+        const maxBoxW = matrixPx * 0.235;
+        const maxBoxH = matrixPx * 0.195;
+        const pad = Math.max(4, Math.round(matrixPx * 0.016));
+        const maxImgW = maxBoxW - pad * 2;
+        const maxImgH = maxBoxH - pad * 2;
+
+        let drawW = maxImgW;
+        let drawH = drawW / aspect;
+        if (drawH > maxImgH) {
+            drawH = maxImgH;
+            drawW = drawH * aspect;
+        }
+
+        const boxW = drawW + pad * 2;
+        const boxH = drawH + pad * 2;
+        const cx = matrixX + matrixPx / 2;
+        const cy = matrixY + matrixPx / 2;
+        const bx = cx - boxW / 2;
+        const by = cy - boxH / 2;
+
+        ctx.save();
+        drawRoundedRectPath(ctx, bx, by, boxW, boxH, Math.max(6, Math.round(matrixPx * 0.025)));
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, matrixPx * 0.004);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(logoImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+        ctx.restore();
+    }
+
     function drawQrToCanvas(canvas, qr) {
         const ctx = canvas.getContext('2d');
         const quiet = 4;
         const total = qr.size + quiet * 2;
-        const scale = Math.max(4, Math.floor(240 / total));
+        const scale = Math.max(6, Math.floor(480 / total));
         const pxSize = total * scale;
         canvas.width = pxSize;
         canvas.height = pxSize;
@@ -7232,6 +7305,14 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
             for (let x = 0; x < qr.size; x++) {
                 if (qr.modules[y][x]) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
             }
+        }
+        const logoImg = getQrLogoImage(() => {
+            if (lastRenderedQr === qr && document.getElementById('lmsExportModal').style.display === 'flex') {
+                drawQrToCanvas(canvas, qr);
+            }
+        });
+        if (logoImg) {
+            drawQrLogoOverlay(ctx, quiet * scale, quiet * scale, qr.size * scale, logoImg);
         }
     }
 
@@ -7287,14 +7368,14 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
             const qr = generateQRMatrix(url);
             if (!qr) {
                 lastRenderedQr = null;
-                statusEl.textContent = currentLang === 'uk' ? 'Посилання занадто довге для QR-коду (макс. ~350 символів).' : 'URL is too long for QR code (max ~350 chars).';
+                statusEl.textContent = currentLang === 'uk' ? 'Посилання занадто довге для QR-коду (макс. ~300 символів).' : 'URL is too long for QR code (max ~300 chars).';
                 if (dlBtn) dlBtn.disabled = true;
             } else {
                 lastRenderedQr = qr;
                 drawQrToCanvas(canvas, qr);
                 statusEl.textContent = currentLang === 'uk'
-                    ? `Наведіть камеру смартфона — відкриється інтерактивна картка (QR v${qr.ver}).`
-                    : `Scan with any smartphone camera to open the interactive image (QR v${qr.ver}).`;
+                    ? `Наведіть камеру смартфона — відкриється інтерактивна картка (QR v${qr.ver}, захист H 30%).`
+                    : `Scan with any smartphone camera to open the interactive image (QR v${qr.ver}, ECC-H 30%).`;
                 if (dlBtn) dlBtn.disabled = false;
             }
         }
@@ -7319,55 +7400,70 @@ ${safeJsonForScript({ image: currentImgUrl, markers, logo: watermarkDataUrl, set
         if (!url || !lastRenderedQr) return;
         const title = (document.getElementById('lms-share-title').value || 'ClicPoint').trim();
         const qr = lastRenderedQr;
+        const logoImg = getQrLogoImage();
 
-        // Export crisp high-res printable QR card (720x860)
-        const card = document.createElement('canvas');
-        const W = 720, H = 860;
-        card.width = W; card.height = H;
-        const ctx = card.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(12, 12, W - 24, H - 24);
+        const renderCard = (withLogo) => {
+            const card = document.createElement('canvas');
+            const W = 720, H = 860;
+            card.width = W; card.height = H;
+            const ctx = card.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(12, 12, W - 24, H - 24);
 
-        // Header title
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '700 30px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        const shortTitle = title.length > 36 ? title.slice(0, 35) + '…' : title;
-        ctx.fillText(shortTitle, W / 2, 74);
+            // Header title
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            const shortTitle = title.length > 36 ? title.slice(0, 35) + '…' : title;
+            ctx.fillText(shortTitle, W / 2, 74);
 
-        ctx.fillStyle = '#64748b';
-        ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-        ctx.fillText(currentLang === 'uk' ? 'Відскануйте QR-код для відкриття інтерактивної картки' : 'Scan QR code to open the interactive image', W / 2, 108);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+            ctx.fillText(currentLang === 'uk' ? 'Відскануйте QR-код для відкриття інтерактивної картки' : 'Scan QR code to open the interactive image', W / 2, 108);
 
-        // Centered QR with crisp integer module scale
-        const quiet = 4;
-        const total = qr.size + quiet * 2;
-        const modPx = Math.floor(560 / total);
-        const qrPx = total * modPx;
-        const ox = Math.floor((W - qrPx) / 2);
-        const oy = 140 + Math.floor((560 - qrPx) / 2);
+            // Centered QR with crisp integer module scale
+            const quiet = 4;
+            const total = qr.size + quiet * 2;
+            const modPx = Math.floor(560 / total);
+            const qrPx = total * modPx;
+            const ox = Math.floor((W - qrPx) / 2);
+            const oy = 140 + Math.floor((560 - qrPx) / 2);
 
-        ctx.fillStyle = '#0f172a';
-        for (let y = 0; y < qr.size; y++) {
-            for (let x = 0; x < qr.size; x++) {
-                if (qr.modules[y][x]) ctx.fillRect(ox + (x + quiet) * modPx, oy + (y + quiet) * modPx, modPx, modPx);
+            ctx.fillStyle = '#0f172a';
+            for (let y = 0; y < qr.size; y++) {
+                for (let x = 0; x < qr.size; x++) {
+                    if (qr.modules[y][x]) ctx.fillRect(ox + (x + quiet) * modPx, oy + (y + quiet) * modPx, modPx, modPx);
+                }
             }
+
+            if (withLogo && logoImg) {
+                drawQrLogoOverlay(ctx, ox + quiet * modPx, oy + quiet * modPx, qr.size * modPx, logoImg);
+            }
+
+            // Footer caption
+            ctx.fillStyle = '#2563eb';
+            ctx.font = '600 16px system-ui, -apple-system, sans-serif';
+            const shortUrl = url.length > 62 ? url.slice(0, 59) + '…' : url;
+            ctx.fillText(shortUrl, W / 2, 770);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '500 15px system-ui, -apple-system, sans-serif';
+            ctx.fillText('ClicPoint v11.0 • app.kyzyklab.pp.ua', W / 2, 812);
+            return card;
+        };
+
+        let dataUrl = '';
+        try {
+            dataUrl = renderCard(true).toDataURL('image/png');
+        } catch {
+            // Fallback without external logo if browser blocks CORS export
+            dataUrl = renderCard(false).toDataURL('image/png');
         }
 
-        // Footer caption
-        ctx.fillStyle = '#2563eb';
-        ctx.font = '600 16px system-ui, -apple-system, sans-serif';
-        const shortUrl = url.length > 62 ? url.slice(0, 59) + '…' : url;
-        ctx.fillText(shortUrl, W / 2, 770);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '500 15px system-ui, -apple-system, sans-serif';
-        ctx.fillText('ClicPoint v11.0 • app.kyzyklab.pp.ua', W / 2, 812);
-
         const a = document.createElement('a');
-        a.href = card.toDataURL('image/png');
+        a.href = dataUrl;
         const safeName = (title || 'clicpoint_qr').replace(/[^\p{L}\p{N}_-]+/gu, '_');
         a.download = `${safeName}_QR.png`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
